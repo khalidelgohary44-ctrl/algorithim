@@ -1,0 +1,100 @@
+import heapq
+
+
+class DisjointSet:
+    def __init__(self, vertices):
+        self.parent = {v: v for v in vertices}
+        self.rank = {v: 0 for v in vertices}
+
+    def find(self, item):
+        if self.parent[item] != item:
+            self.parent[item] = self.find(self.parent[item])
+        return self.parent[item]
+
+    def union(self, set1, set2):
+        root1 = self.find(set1)
+        root2 = self.find(set2)
+        if root1 == root2:
+            return False
+
+        if self.rank[root1] < self.rank[root2]:
+            self.parent[root1] = root2
+        elif self.rank[root1] > self.rank[root2]:
+            self.parent[root2] = root1
+        else:
+            self.parent[root2] = root1
+            self.rank[root1] += 1
+        return True
+
+
+def kruskal_mst(vertices, edges):
+    sorted_edges = sorted(edges, key=lambda x: x[0])
+    ds = DisjointSet(vertices)
+    mst_edges = []
+    total_cost = 0
+
+    for cost, u, v in sorted_edges:
+        if ds.union(u, v):
+            mst_edges.append((u, v, cost))
+            total_cost += cost
+            if len(mst_edges) == len(vertices) - 1:
+                break
+
+    return mst_edges, total_cost
+
+
+def prim_mst(vertices, adj_list, start_node):
+    visited = {start_node}
+    min_heap = [(cost, start_node, v) for v, cost in adj_list.get(start_node, [])]
+    heapq.heapify(min_heap)
+
+    mst_edges = []
+    total_cost = 0
+
+    while min_heap and len(mst_edges) < len(vertices) - 1:
+        cost, u, v = heapq.heappop(min_heap)
+        if v in visited:
+            continue
+
+        visited.add(v)
+        mst_edges.append((u, v, cost))
+        total_cost += cost
+
+        for next_v, next_cost in adj_list.get(v, []):
+            if next_v not in visited:
+                heapq.heappush(min_heap, (next_cost, v, next_v))
+
+    return mst_edges, total_cost
+
+
+if __name__ == "__main__":
+    buildings = ["B1", "B2", "B3", "B4", "B5", "B6"]
+
+    cables = [
+        (4, "B1", "B2"),
+        (2, "B1", "B3"),
+        (5, "B2", "B3"),
+        (10, "B2", "B4"),
+        (3, "B3", "B4"),
+        (4, "B3", "B5"),
+        (2, "B4", "B5"),
+        (6, "B4", "B6"),
+        (1, "B5", "B6"),
+    ]
+
+    adj = {b: [] for b in buildings}
+    for cost, u, v in cables:
+        adj[u].append((v, cost))
+        adj[v].append((u, cost))
+
+    k_edges, k_cost = kruskal_mst(buildings, cables)
+    print("=== Kruskal MST ===")
+    for u, v, c in k_edges:
+        print(f"  {u} -- {v} : cost = {c}")
+    print(f"Cables count: {len(k_edges)}, Total cost: {k_cost}\n")
+
+    p_edges, p_cost = prim_mst(buildings, adj, start_node="B1")
+    print("=== Prim MST (start: B1) ===")
+    for u, v, c in p_edges:
+        print(f"  {u} -- {v} : cost = {c}")
+    print(f"Cables count: {len(p_edges)}, Total cost: {p_cost}")
