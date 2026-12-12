@@ -1,0 +1,205 @@
+from collections import defaultdict, deque
+
+
+def build_friendship_graph(edges):
+    adj = defaultdict(list)
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    return adj
+
+
+def bfs_distances(adj, start):
+    dist = {start: 0}
+    parent = {start: None}
+    queue = deque([start])
+
+    while queue:
+        u = queue.popleft()
+        for v in adj.get(u, []):
+            if v not in dist:
+                dist[v] = dist[u] + 1
+                parent[v] = u
+                queue.append(v)
+
+    return dist, parent
+
+
+def reconstruct_chain(parent, start, target):
+    if target not in parent:
+        return []
+    chain = []
+    curr = target
+    while curr is not None:
+        chain.append(curr)
+        if curr == start:
+            break
+        curr = parent[curr]
+    chain.reverse()
+    return chain if chain and chain[0] == start else []
+
+
+def average_distance_from_sources(adj, sources):
+    totals = []
+    for src in sources:
+        dist, _ = bfs_distances(adj, src)
+        reachable = [d for node, d in dist.items() if node != src]
+        if reachable:
+            totals.append(sum(reachable) / len(reachable))
+    return sum(totals) / len(totals) if totals else 0.0
+
+
+def find_network_center(adj, candidates):
+    best_person = None
+    best_avg = float("inf")
+    for person in candidates:
+        avg = average_distance_from_sources(adj, [person])
+        if avg < best_avg:
+            best_avg = avg
+            best_person = person
+    return best_person, best_avg
+
+
+if __name__ == "__main__":
+    friendships = [
+        ("A", "B"),
+        ("B", "C"),
+        ("C", "D"),
+        ("A", "E"),
+        ("E", "D"),
+    ]
+
+    graph = build_friendship_graph(friendships)
+    start_person = "A"
+    target_person = "D"
+
+    distances, parents = bfs_distances(graph, start_person)
+    chain = reconstruct_chain(parents, start_person, target_person)
+
+    print("Distance from", start_person, "to", target_person, "=", distances.get(target_person))
+    print("Chain:", " -> ".join(chain))
+
+    people = list(graph.keys())
+    center, center_avg = find_network_center(graph, people)
+    print("Center person:", center, "| Average distance:", round(center_avg, 2))
+```[cite: 3]
+
+---
+
+### 2. Island Counter (صفحة 85)
+
+```python
+def count_islands_and_max_size(grid):
+    if not grid or not grid[0]:
+        return 0, 0
+
+    rows = len(grid)
+    cols = len(grid[0])
+    visited = [[False] * cols for _ in range(rows)]
+    island_count = 0
+    max_island_size = 0
+
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 1 and not visited[r][c]:
+                island_count += 1
+                visited[r][c] = True
+                stack = [(r, c)]
+                size = 0
+
+                while stack:
+                    cr, cc = stack.pop()
+                    size += 1
+                    for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+                        nr, nc = cr + dr, cc + dc
+                        if (
+                            0 <= nr < rows
+                            and 0 <= nc < cols
+                            and grid[nr][nc] == 1
+                            and not visited[nr][nc]
+                        ):
+                            visited[nr][nc] = True
+                            stack.append((nr, nc))
+
+                if size > max_island_size:
+                    max_island_size = size
+
+    return island_count, max_island_size
+
+
+if __name__ == "__main__":
+    grid = [
+        [1, 1, 0, 0, 0],
+        [1, 1, 0, 0, 0],
+        [0, 0, 1, 0, 0],
+        [0, 0, 0, 1, 1],
+    ]
+
+    islands, largest = count_islands_and_max_size(grid)
+    print("Result:", islands, "islands")
+    print("Largest island size:", largest)
+```[cite: 3]
+
+---
+
+### 3. Dependency Cycle Detector (صفحة 86)
+
+```python
+from collections import defaultdict
+
+
+def build_dependency_graph(imports_map):
+    graph = defaultdict(list)
+    for file_name, deps in imports_map.items():
+        graph.setdefault(file_name, [])
+        for dep in deps:
+            graph[file_name].append(dep)
+            graph.setdefault(dep, [])
+    return graph
+
+
+def detect_dependency_cycles(graph):
+    WHITE, GRAY, BLACK = 0, 1, 2
+    color = {node: WHITE for node in graph}
+    cycles = []
+    current_path = []
+
+    def dfs(u):
+        color[u] = GRAY
+        current_path.append(u)
+
+        for v in graph.get(u, []):
+            if color[v] == GRAY:
+                idx = current_path.index(v)
+                cycles.append(current_path[idx:] + [v])
+            elif color[v] == WHITE:
+                dfs(v)
+
+        current_path.pop()
+        color[u] = BLACK
+
+    for node in list(graph.keys()):
+        if color[node] == WHITE:
+            dfs(node)
+
+    return cycles
+
+
+if __name__ == "__main__":
+    file_imports = {
+        "a": ["b"],
+        "b": ["c"],
+        "c": ["a"],
+    }
+
+    dep_graph = build_dependency_graph(file_imports)
+    found_cycles = detect_dependency_cycles(dep_graph)
+
+    if found_cycles:
+        for cyc in found_cycles:
+            print("Cycle:", " -> ".join(cyc))
+            if len(cyc) >= 2:
+                print("Suggested import to remove to break cycle:", cyc[-2], "->", cyc[-1])
+    else:
+        print("No circular imports found.")
+```[cite: 3]
