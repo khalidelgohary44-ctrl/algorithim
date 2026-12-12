@@ -1,0 +1,106 @@
+from collections import deque
+
+
+def get_neighbors(grid, r, c):
+    rows = len(grid)
+    cols = len(grid[0])
+    for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] != "#":
+            yield nr, nc
+
+
+def find_marker(grid, marker):
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if grid[r][c] == marker:
+                return (r, c)
+    return None
+
+
+def reconstruct_grid_path(parent, start, end):
+    if end not in parent:
+        return []
+    path = []
+    curr = end
+    while curr is not None:
+        path.append(curr)
+        if curr == start:
+            break
+        curr = parent[curr]
+    path.reverse()
+    return path if path and path[0] == start else []
+
+
+def solve_bfs(grid):
+    start = find_marker(grid, "S")
+    end = find_marker(grid, "E")
+    queue = deque([start])
+    parent = {start: None}
+    explored = 0
+
+    while queue:
+        r, c = queue.popleft()
+        explored += 1
+        if (r, c) == end:
+            break
+        for nr, nc in get_neighbors(grid, r, c):
+            if (nr, nc) not in parent:
+                parent[(nr, nc)] = (r, c)
+                queue.append((nr, nc))
+
+    return reconstruct_grid_path(parent, start, end), explored
+
+
+def solve_dfs(grid):
+    start = find_marker(grid, "S")
+    end = find_marker(grid, "E")
+    stack = [start]
+    parent = {start: None}
+    explored = 0
+
+    while stack:
+        r, c = stack.pop()
+        explored += 1
+        if (r, c) == end:
+            break
+        for nr, nc in get_neighbors(grid, r, c):
+            if (nr, nc) not in parent:
+                parent[(nr, nc)] = (r, c)
+                stack.append((nr, nc))
+
+    return reconstruct_grid_path(parent, start, end), explored
+
+
+def render_maze(grid, path):
+    path_set = set(path)
+    lines = []
+    for r in range(len(grid)):
+        row_chars = []
+        for c in range(len(grid[0])):
+            ch = grid[r][c]
+            if ch in ("S", "E", "#"):
+                row_chars.append(ch)
+            elif (r, c) in path_set:
+                row_chars.append("*")
+            else:
+                row_chars.append(".")
+        lines.append("".join(row_chars))
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    maze = [
+        list("S..#"),
+        list("##.."),
+        list("...E"),
+    ]
+
+    bfs_path, bfs_explored = solve_bfs(maze)
+    dfs_path, dfs_explored = solve_dfs(maze)
+
+    print("BFS moves:", len(bfs_path) - 1, "| Explored:", bfs_explored)
+    print(render_maze(maze, bfs_path))
+
+    print("\nDFS moves:", len(dfs_path) - 1, "| Explored:", dfs_explored)
+    print(render_maze(maze, dfs_path))
